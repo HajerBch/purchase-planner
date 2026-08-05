@@ -18,6 +18,7 @@ interface PlannerContextValue {
   removePurchase: (id: string) => { purchase: Purchase; index: number } | null;
   restorePurchase: (purchase: Purchase, index: number) => void;
   togglePurchase: (id: string) => void;
+  recordPayment: (id: string, spent: number) => void;
   duplicatePurchase: (id: string) => void;
   reorderPurchases: (ids: string[]) => void;
   addCategory: (name: string, emoji: string) => void;
@@ -90,6 +91,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       removePurchase,
       restorePurchase: (purchase, index) => dispatch({ type: 'restore-purchase', purchase, index }),
       togglePurchase: (id) => dispatch({ type: 'toggle-purchase', id }),
+      recordPayment: (id, spent) => dispatch({ type: 'record-payment', id, spent }),
       duplicatePurchase: (id) => dispatch({ type: 'duplicate-purchase', id }),
       reorderPurchases: (ids) => dispatch({ type: 'reorder-purchases', ids }),
       addCategory: (name, emoji) => dispatch({ type: 'add-category', name, emoji }),

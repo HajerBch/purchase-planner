@@ -24,17 +24,20 @@ export function StatCards({ summary, loading }: StatCardsProps) {
   const stats: Stat[] = [
     {
       key: 'planned',
-      label: 'Still planned',
+      label: 'Still to pay',
       value: formatMoney(summary.planned),
-      hint: `${summary.count - summary.purchasedCount} item${summary.count - summary.purchasedCount === 1 ? '' : 's'} waiting`,
+      hint: `${summary.count - summary.purchasedCount} item${summary.count - summary.purchasedCount === 1 ? '' : 's'} open`,
       icon: ListChecks,
       tone: 'text-primary bg-primary/10',
     },
     {
       key: 'spent',
-      label: 'Purchased',
+      label: 'Paid',
       value: formatMoney(summary.spent),
-      hint: `${summary.purchasedCount} of ${summary.count} bought`,
+      hint:
+        summary.partialCount > 0
+          ? `${summary.purchasedCount} done · ${summary.partialCount} part paid`
+          : `${summary.purchasedCount} of ${summary.count} bought`,
       icon: CheckCircle2,
       tone: 'text-jade bg-jade/12',
     },
@@ -49,8 +52,8 @@ export function StatCards({ summary, loading }: StatCardsProps) {
     {
       key: 'progress',
       label: 'Progress',
-      value: formatPercent(summary.progress),
-      hint: `${formatMoney(summary.outstanding)} left of budget`,
+      value: formatPercent(summary.paymentProgress),
+      hint: `${formatMoney(summary.outstanding)} of budget unspent`,
       icon: PiggyBank,
       tone: 'text-foreground bg-secondary',
     },

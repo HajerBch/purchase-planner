@@ -1,6 +1,7 @@
 import type { Activity, ActivityKind, Category, PlannerData, Purchase, PurchaseDraft } from '@/types';
 import { uid } from '@/lib/utils';
 import { formatMoney } from '@/lib/currency';
+import { settle, unsettle, withPayment } from '@/lib/purchase';
 
 export type PlannerAction =
   | { type: 'set-budget'; budget: number }
@@ -9,6 +10,7 @@ export type PlannerAction =
   | { type: 'remove-purchase'; id: string }
   | { type: 'restore-purchase'; purchase: Purchase; index: number }
   | { type: 'toggle-purchase'; id: string }
+  | { type: 'record-payment'; id: string; spent: number }
   | { type: 'duplicate-purchase'; id: string }
   | { type: 'reorder-purchases'; ids: string[] }
   | { type: 'add-category'; name: string; emoji: string }
@@ -49,16 +51,18 @@ export function plannerReducer(state: PlannerData, action: PlannerAction): Plann
         title: action.draft.title,
         categoryId: action.draft.categoryId,
         price: action.draft.price,
-        purchased: action.draft.purchased ?? false,
+        spent: 0,
+        purchased: false,
         priority: action.draft.priority,
         notes: action.draft.notes,
         createdAt: Date.now(),
         order: 0,
       };
+      const seeded = withPayment(purchase, action.draft.spent ?? 0);
       return {
         ...state,
-        purchases: reindex([purchase, ...state.purchases]),
-        activity: log(state, 'purchase-added', `Added ${purchase.title} · ${formatMoney(purchase.price)}`),
+        purchases: reindex([seeded, ...state.purchases]),
+        activity: log(state, 'purchase-added', `Added ${seeded.title} · ${formatMoney(seeded.price)}`),
       };
     }
 
@@ -69,7 +73,7 @@ export function plannerReducer(state: PlannerData, action: PlannerAction): Plann
         ...state,
         purchases: state.purchases.map((purchase) =>
           purchase.id === action.id
-            ? { ...purchase, ...action.draft, purchased: action.draft.purchased ?? purchase.purchased }
+            ? withPayment({ ...purchase, ...action.draft }, action.draft.spent ?? purchase.spent)
             : purchase,
         ),
         activity: log(state, 'purchase-updated', `Edited ${action.draft.title}`),
@@ -103,13 +107,32 @@ export function plannerReducer(state: PlannerData, action: PlannerAction): Plann
       return {
         ...state,
         purchases: state.purchases.map((purchase) =>
-          purchase.id === action.id ? { ...purchase, purchased } : purchase,
+          purchase.id === action.id ? (purchased ? settle(purchase) : unsettle(purchase)) : purchase,
         ),
         activity: log(
           state,
           purchased ? 'purchase-checked' : 'purchase-unchecked',
           `${purchased ? 'Bought' : 'Moved back to planned'} ${existing.title}`,
         ),
+      };
+    }
+
+    case 'record-payment': {
+      const existing = state.purchases.find((purchase) => purchase.id === action.id);
+      if (!existing) return state;
+      const updated = withPayment(existing, action.spent);
+      if (updated.spent === existing.spent) return state;
+
+      const message = updated.purchased
+        ? `Paid ${existing.title} in full`
+        : updated.spent === 0
+          ? `Cleared payments on ${existing.title}`
+          : `Paid ${formatMoney(updated.spent)} of ${formatMoney(existing.price)} on ${existing.title}`;
+
+      return {
+        ...state,
+        purchases: state.purchases.map((purchase) => (purchase.id === action.id ? updated : purchase)),
+        activity: log(state, updated.purchased ? 'purchase-checked' : 'purchase-part-paid', message),
       };
     }
 
@@ -121,6 +144,7 @@ export function plannerReducer(state: PlannerData, action: PlannerAction): Plann
         ...existing,
         id: uid('pur'),
         title: `${existing.title} (copy)`,
+        spent: 0,
         purchased: false,
         createdAt: Date.now(),
       };

@@ -15,7 +15,11 @@ Open the printed URL. `npm run build` produces a static `dist/` you can host any
 
 **One budget.** A single global figure in DZD, editable from the dashboard, the header or Settings. Every total recalculates the moment it changes.
 
-**Purchases.** Emoji, title, category, price, priority, optional notes, purchased flag. Add them through the full dialog or the one-line quick-add bar, then duplicate, edit, reorder by dragging, or delete with a one-click undo.
+**Purchases.** Emoji, title, category, price, priority, optional notes. Add them through the full dialog or the one-line quick-add bar, then duplicate, edit, reorder by dragging, or delete with a one-click undo.
+
+**Partial payments.** A purchase isn't only done or not done. Each one tracks how much has actually been paid, so a sofa with a deposit down shows as part paid with the balance still counted against the budget. Record payments from the coin button on any card, with quick 25/50/75/full shortcuts. Reaching the full price marks it purchased automatically; the totals always separate what's *paid* from what's still *owed*.
+
+**Every emoji.** The icon picker covers the full Unicode set — searchable by name, grouped into the nine standard categories, with your recent choices kept at the top. The dataset loads on first open, so it costs nothing until you use it.
 
 **Categories.** Create, rename, re-icon and delete. Deleting a category that still holds purchases always asks first: move them somewhere else, or remove them too.
 
@@ -24,6 +28,8 @@ Open the printed URL. `npm run build` produces a static `dist/` you can host any
 **Statistics.** Donut of spend by category, stacked purchased-against-planned bars, the five biggest line items, average purchase price, category table, and budget-consumed percentage.
 
 **Everything persists.** Each change writes to Local Storage immediately and restores on refresh. Two tabs of the same plan stay in step. Export the whole plan as JSON and import it back — malformed files are repaired where possible and rejected with a plain-language message where not.
+
+**Backward-compatible files.** Exports are format version 2. Version 1 files — anything exported before partial payments existed — still import cleanly: a ticked item becomes fully paid, an unticked one untouched. Old plans already in Local Storage migrate on load, with nothing for you to do.
 
 ---
 
@@ -62,9 +68,11 @@ src/
 ├── lib/
 │   ├── utils.ts                cn, uid, relative time, file download
 │   ├── currency.ts             DZD formatting and parsing
+│   ├── purchase.ts             Payment state: settle, part-pay, outstanding
+│   ├── emoji.ts                Lazy Unicode emoji dataset, search, recents
 │   ├── defaults.ts             Storage keys, emoji palette, chart tints, seed data
 │   ├── storage.ts              Local Storage read/write, defensive load
-│   ├── io.ts                   Export builder + import validation/repair
+│   ├── io.ts                   Export builder + v1→v2 migration and repair
 │   └── stats.ts                Budget summary, filtering, sorting, breakdowns
 ├── hooks/                      Toast, theme, shortcuts, confetti, media query
 ├── store/
@@ -74,7 +82,7 @@ src/
 │   ├── ui/                     shadcn-style primitives on Radix + cva
 │   ├── layout/                 Shell, nav, theme toggle
 │   ├── dashboard/              Ledger rail, stat cards, activity feed
-│   ├── purchases/              Card, list, dialog, quick add, filters
+│   ├── purchases/              Card, list, dialog, payment dialog, quick add, filters
 │   ├── categories/             Manager and delete flow
 │   ├── stats/                  Recharts wrappers and shared chart theme
 │   └── settings/               Budget, data transfer, shortcuts
@@ -85,14 +93,16 @@ All state changes flow through `plannerReducer`, so persistence and the activity
 
 `lib/io.ts` treats every imported file as hostile: unknown fields are dropped, missing ones get defaults, duplicate IDs are regenerated, and purchases pointing at a category that no longer exists are re-homed instead of vanishing.
 
-The statistics page is behind `React.lazy`, so Recharts — the single heaviest dependency — never loads for someone who only uses the plan view.
+The statistics page is behind `React.lazy`, so Recharts — the single heaviest dependency — never loads for someone who only uses the plan view. The emoji dataset is likewise a dynamic import, pulled in the first time a picker opens.
+
+Payment state is written in exactly one place, `lib/purchase.ts`. Nothing else is allowed to set `spent` and `purchased` independently, which is what keeps "paid in full" and "purchased" from ever disagreeing.
 
 ---
 
 ## Stack
 
-React 18 · TypeScript (strict, `noUnusedLocals`) · Vite 5 · TailwindCSS 3 · Radix UI · Framer Motion · Recharts · dnd-kit · Lucide · canvas-confetti
+React 18 · TypeScript (strict, `noUnusedLocals`) · Vite 5 · TailwindCSS 3 · Radix UI · Framer Motion · Recharts · dnd-kit · Lucide · canvas-confetti · unicode-emoji-json
 
 ## Verification
 
-`tsc -b` and `vite build` both pass clean with no chunk-size warnings. The app was additionally rendered under jsdom and driven through navigation, dialogs, toggling and persistence with zero console errors.
+`tsc -b` and `vite build` both pass clean. The app is additionally rendered under jsdom and driven through navigation, dialogs, emoji search, payment recording, filtering and persistence with zero console errors, and the version-1 import path is covered by its own migration test.

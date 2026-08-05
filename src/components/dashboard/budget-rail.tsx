@@ -85,11 +85,14 @@ export function BudgetRail({ summary, onEditBudget }: BudgetRailProps) {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <LegendDot className="bg-jade" label="Purchased" value={formatMoney(summary.spent)} />
-        <LegendDot className="bg-primary/55" label="Still planned" value={formatMoney(summary.planned)} />
+        <LegendDot className="bg-jade" label="Paid" value={formatMoney(summary.spent)} />
+        <LegendDot className="bg-primary/55" label="Still to pay" value={formatMoney(summary.planned)} />
         <span className="ml-auto text-sm text-muted-foreground">
-          <span className="tabular font-semibold text-foreground">{formatPercent(summary.progress)}</span> of{' '}
-          {summary.count} item{summary.count === 1 ? '' : 's'} bought
+          <span className="tabular font-semibold text-foreground">{formatPercent(summary.paymentProgress)}</span> paid ·{' '}
+          {summary.purchasedCount}/{summary.count} done
+          {summary.partialCount > 0 ? (
+            <span className="text-amber"> · {summary.partialCount} part paid</span>
+          ) : null}
         </span>
       </div>
 

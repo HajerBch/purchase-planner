@@ -65,12 +65,16 @@ export function StatisticsPage({ onAddPurchase }: { onAddPurchase: () => void })
         <Tile
           label="Budget consumed"
           value={formatPercent(summary.budget === 0 ? 0 : (summary.total / summary.budget) * 100)}
-          hint={`${formatMoney(summary.total)} committed`}
+          hint={`${formatMoney(summary.total)} committed, ${formatMoney(summary.spent)} paid`}
         />
         <Tile
-          label="High priority"
-          value={`${priorities.High}`}
-          hint={`${priorities.Medium} medium · ${priorities.Low} low`}
+          label="Part paid"
+          value={`${summary.partialCount}`}
+          hint={
+            summary.partialCount > 0
+              ? `${formatMoney(summary.planned)} still owed overall`
+              : `${priorities.High} high priority · ${priorities.Medium} medium`
+          }
         />
       </div>
 
@@ -91,7 +95,7 @@ export function StatisticsPage({ onAddPurchase }: { onAddPurchase: () => void })
                 <tr className="border-b border-border text-left text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="pb-2 pr-3 font-bold">Category</th>
                   <th className="pb-2 pr-3 text-right font-bold">Items</th>
-                  <th className="pb-2 pr-3 text-right font-bold">Purchased</th>
+                  <th className="pb-2 pr-3 text-right font-bold">Paid</th>
                   <th className="pb-2 text-right font-bold">Total</th>
                 </tr>
               </thead>

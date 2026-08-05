@@ -86,6 +86,7 @@ export function FilterBar({
           <TabsList className="w-full sm:w-auto">
             <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
             <TabsTrigger value="planned" className="flex-1">Planned</TabsTrigger>
+            <TabsTrigger value="partial" className="flex-1">Part paid</TabsTrigger>
             <TabsTrigger value="purchased" className="flex-1">Purchased</TabsTrigger>
           </TabsList>
         </Tabs>

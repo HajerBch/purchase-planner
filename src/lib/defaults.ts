@@ -5,12 +5,6 @@ export const THEME_KEY = 'purchase-planner.theme';
 
 export const PRIORITIES = ['High', 'Medium', 'Low'] as const;
 
-export const EMOJI_PALETTE = [
-  '🛋️', '🛏️', '🚿', '🍳', '🔌', '👕', '🪴', '🧺', '🪑', '🧊',
-  '📺', '💡', '🖼️', '🍽️', '🧹', '🚪', '🪟', '🧴', '⌚', '🎧',
-  '💻', '📱', '🚲', '🧰', '🕰️', '🧸', '📚', '☕', '🔋', '🪞',
-];
-
 /** Category tints are assigned by index so charts and badges always agree. */
 export const CATEGORY_TINTS = [
   '#5B5BD6',
@@ -41,27 +35,29 @@ const seedCategories: Category[] = [
   { id: 'cat_decoration', name: 'Decoration', emoji: '🪴', createdAt: now - day * 6 },
 ];
 
-const seed: Array<[string, string, string, number, boolean, 'High' | 'Medium' | 'Low', string?]> = [
-  ['🛋️', 'Three-seat sofa', 'cat_living', 78000, false, 'High', 'Fabric, neutral grey. Measure the wall first.'],
-  ['🛏️', 'Queen bed frame', 'cat_bedroom', 62000, true, 'High'],
-  ['🧊', 'Refrigerator', 'cat_kitchen', 95000, false, 'High', 'No-frost, 400L or larger.'],
-  ['📺', '55" television', 'cat_electronics', 54000, false, 'Medium'],
-  ['🍽️', 'Dinnerware set', 'cat_kitchen', 8500, true, 'Low'],
-  ['🚿', 'Shower curtain and rail', 'cat_bathroom', 4200, true, 'Low'],
-  ['🪴', 'Floor plants ×3', 'cat_decoration', 6000, false, 'Low', 'Two ficus, one monstera.'],
-  ['💡', 'Ceiling lights', 'cat_living', 15000, false, 'Medium'],
-  ['🧺', 'Laundry basket', 'cat_bathroom', 2500, true, 'Low'],
-  ['🪞', 'Full-length mirror', 'cat_bedroom', 11000, false, 'Medium'],
+/** [emoji, title, category, price, paid so far, priority, notes] */
+const seed: Array<[string, string, string, number, number, 'High' | 'Medium' | 'Low', string?]> = [
+  ['🛋️', 'Three-seat sofa', 'cat_living', 78000, 30000, 'High', 'Deposit paid, balance on delivery.'],
+  ['🛏️', 'Queen bed frame', 'cat_bedroom', 62000, 62000, 'High'],
+  ['🧊', 'Refrigerator', 'cat_kitchen', 95000, 0, 'High', 'No-frost, 400L or larger.'],
+  ['📺', '55" television', 'cat_electronics', 54000, 0, 'Medium'],
+  ['🍽️', 'Dinnerware set', 'cat_kitchen', 8500, 8500, 'Low'],
+  ['🚿', 'Shower curtain and rail', 'cat_bathroom', 4200, 4200, 'Low'],
+  ['🪴', 'Floor plants ×3', 'cat_decoration', 6000, 2000, 'Low', 'One bought, two to go.'],
+  ['💡', 'Ceiling lights', 'cat_living', 15000, 0, 'Medium'],
+  ['🧺', 'Laundry basket', 'cat_bathroom', 2500, 2500, 'Low'],
+  ['🪞', 'Full-length mirror', 'cat_bedroom', 11000, 0, 'Medium'],
 ];
 
 const seedPurchases: Purchase[] = seed.map(
-  ([emoji, title, categoryId, price, purchased, priority, notes], index) => ({
+  ([emoji, title, categoryId, price, spent, priority, notes], index) => ({
     id: `seed_${index}`,
     emoji,
     title,
     categoryId,
     price,
-    purchased,
+    spent,
+    purchased: spent >= price,
     priority,
     notes,
     createdAt: now - day * (10 - index) + index * 3_600_000,

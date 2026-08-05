@@ -12,7 +12,10 @@ export interface Purchase {
   emoji: string;
   title: string;
   categoryId: string;
+  /** What the item is expected to cost in full. */
   price: number;
+  /** How much has actually been paid so far. 0 = untouched, price = settled. */
+  spent: number;
   purchased: boolean;
   priority: Priority;
   notes?: string;
@@ -27,6 +30,7 @@ export type ActivityKind =
   | 'purchase-removed'
   | 'purchase-checked'
   | 'purchase-unchecked'
+  | 'purchase-part-paid'
   | 'purchase-duplicated'
   | 'purchase-reordered'
   | 'category-added'
@@ -52,7 +56,8 @@ export interface PlannerData {
 
 export interface ExportFile {
   app: 'purchase-planner';
-  version: 1;
+  /** 1 predates partial payments; 2 adds `spent` to each purchase. */
+  version: 2;
   exportedAt: string;
   budget: number;
   categories: Category[];
@@ -68,7 +73,7 @@ export type SortKey =
   | 'alphabetical'
   | 'category';
 
-export type StatusFilter = 'all' | 'purchased' | 'planned';
+export type StatusFilter = 'all' | 'planned' | 'partial' | 'purchased';
 
 export interface Filters {
   search: string;
@@ -84,7 +89,9 @@ export interface PurchaseDraft {
   price: number;
   priority: Priority;
   notes?: string;
-  purchased?: boolean;
+  spent?: number;
 }
+
+export type PaymentState = 'unpaid' | 'partial' | 'settled';
 
 export type ThemePreference = 'light' | 'dark' | 'system';

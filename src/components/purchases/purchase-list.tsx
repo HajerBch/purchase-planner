@@ -29,6 +29,7 @@ interface PurchaseListProps {
   onEdit: (purchase: Purchase) => void;
   onDuplicate: (id: string) => void;
   onDelete: (purchase: Purchase) => void;
+  onRecordPayment: (purchase: Purchase) => void;
   onReorder: (ids: string[]) => void;
 }
 
@@ -57,6 +58,7 @@ function FlatList({
   onEdit,
   onDuplicate,
   onDelete,
+  onRecordPayment,
   onReorder,
 }: PurchaseListProps) {
   const sensors = useSensors(
@@ -95,6 +97,7 @@ function FlatList({
                 onEdit={onEdit}
                 onDuplicate={onDuplicate}
                 onDelete={onDelete}
+                onRecordPayment={onRecordPayment}
               />
             ))}
           </AnimatePresence>
@@ -112,6 +115,7 @@ function GroupedList({
   onEdit,
   onDuplicate,
   onDelete,
+  onRecordPayment,
 }: PurchaseListProps) {
   const [collapsed, setCollapsed] = React.useState<Record<string, boolean>>({});
 
@@ -168,6 +172,7 @@ function GroupedList({
                         onEdit={onEdit}
                         onDuplicate={onDuplicate}
                         onDelete={onDelete}
+                        onRecordPayment={onRecordPayment}
                       />
                     ))}
                   </div>

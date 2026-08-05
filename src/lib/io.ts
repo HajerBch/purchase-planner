@@ -4,6 +4,9 @@ import { uid } from './utils';
 
 export class ImportError extends Error {}
 
+/** Bumped to 2 when partial payments landed. Version 1 files still import. */
+export const PLAN_FORMAT_VERSION = 2;
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -58,14 +61,23 @@ export function normalizePlannerData(input: unknown): PlannerData {
     const declared = typeof raw.categoryId === 'string' ? raw.categoryId : undefined;
     const byLabel = typeof raw.category === 'string' ? byName.get(raw.category.toLowerCase()) : undefined;
     const categoryId = declared && known.has(declared) ? declared : (byLabel ?? fallbackCategoryId);
+    const price = toPositiveInt(raw.price);
+
+    // Version 1 files have no `spent`: a ticked item is treated as paid in
+    // full, an unticked one as untouched. Version 2 files carry it directly.
+    const hasSpent = raw.spent !== undefined && raw.spent !== null;
+    const declaredPurchased = Boolean(raw.purchased);
+    const spent = hasSpent ? toPositiveInt(raw.spent) : declaredPurchased ? price : 0;
+    const purchased = hasSpent ? (price > 0 ? spent >= price : declaredPurchased) : declaredPurchased;
 
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : uid('pur'),
       emoji: typeof raw.emoji === 'string' && raw.emoji ? raw.emoji : '🛍️',
       title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 80) : 'Untitled purchase',
       categoryId,
-      price: toPositiveInt(raw.price),
-      purchased: Boolean(raw.purchased),
+      price,
+      spent,
+      purchased,
       priority: toPriority(raw.priority),
       notes: typeof raw.notes === 'string' && raw.notes.trim() ? raw.notes.trim().slice(0, 500) : undefined,
       createdAt: toTimestamp(raw.createdAt),
@@ -100,7 +112,7 @@ export function normalizePlannerData(input: unknown): PlannerData {
 export function buildExportFile(data: PlannerData): ExportFile {
   return {
     app: 'purchase-planner',
-    version: 1,
+    version: PLAN_FORMAT_VERSION,
     exportedAt: new Date().toISOString(),
     budget: data.budget,
     categories: data.categories,

@@ -1,40 +1,50 @@
 import type { Category, Filters, Purchase, SortKey } from '@/types';
+import { commitmentOf, outstandingOf, paymentState } from './purchase';
 import { clamp } from './utils';
 
 export interface BudgetSummary {
   budget: number;
-  planned: number;
+  /** Money actually handed over, including part-payments. */
   spent: number;
-  remaining: number;
-  outstanding: number;
+  /** Money still owed across the whole list. */
+  planned: number;
   total: number;
+  remaining: number;
+  /** Budget left once what has already been paid is deducted. */
+  outstanding: number;
   count: number;
   purchasedCount: number;
+  partialCount: number;
   progress: number;
+  paymentProgress: number;
   overBudget: boolean;
   allDone: boolean;
 }
 
 /**
- * Planned = not yet bought. Spent = already bought. Remaining is measured
- * against everything on the list, so it answers "can I still afford the rest".
+ * Spent counts every dirham paid, whether the item is finished or half-paid.
+ * Planned is what is still owed. Together they answer "can I still afford
+ * the rest of this list".
  */
 export function summarize(purchases: Purchase[], budget: number): BudgetSummary {
-  const spent = purchases.filter((p) => p.purchased).reduce((sum, p) => sum + p.price, 0);
-  const planned = purchases.filter((p) => !p.purchased).reduce((sum, p) => sum + p.price, 0);
-  const total = spent + planned;
-  const purchasedCount = purchases.filter((p) => p.purchased).length;
+  const spent = purchases.reduce((sum, purchase) => sum + purchase.spent, 0);
+  const planned = purchases.reduce((sum, purchase) => sum + outstandingOf(purchase), 0);
+  const total = purchases.reduce((sum, purchase) => sum + commitmentOf(purchase), 0);
+  const purchasedCount = purchases.filter((purchase) => purchase.purchased).length;
+  const partialCount = purchases.filter((purchase) => paymentState(purchase) === 'partial').length;
 
   return {
     budget,
-    planned,
     spent,
+    planned,
+    total,
     remaining: budget - total,
     outstanding: budget - spent,
-    total,
     count: purchases.length,
     purchasedCount,
+    partialCount,
     progress: purchases.length === 0 ? 0 : clamp((purchasedCount / purchases.length) * 100, 0, 100),
+    paymentProgress: total === 0 ? 0 : clamp((spent / total) * 100, 0, 100),
     overBudget: total > budget,
     allDone: purchases.length > 0 && purchasedCount === purchases.length,
   };
@@ -44,6 +54,7 @@ export function matchesFilters(purchase: Purchase, filters: Filters) {
   if (filters.categoryId !== 'all' && purchase.categoryId !== filters.categoryId) return false;
   if (filters.status === 'purchased' && !purchase.purchased) return false;
   if (filters.status === 'planned' && purchase.purchased) return false;
+  if (filters.status === 'partial' && paymentState(purchase) !== 'partial') return false;
   if (filters.priority !== 'all' && purchase.priority !== filters.priority) return false;
   if (filters.search.trim()) {
     const needle = filters.search.trim().toLowerCase();
@@ -95,21 +106,21 @@ export interface CategoryBreakdown {
 }
 
 export function breakdownByCategory(purchases: Purchase[], categories: Category[]): CategoryBreakdown[] {
-  const grandTotal = purchases.reduce((sum, purchase) => sum + purchase.price, 0);
+  const grandTotal = purchases.reduce((sum, purchase) => sum + commitmentOf(purchase), 0);
 
   return categories
     .map((category) => {
       const items = purchases.filter((purchase) => purchase.categoryId === category.id);
-      const total = items.reduce((sum, item) => sum + item.price, 0);
+      const total = items.reduce((sum, item) => sum + commitmentOf(item), 0);
       return {
         id: category.id,
         name: category.name,
         emoji: category.emoji,
         total,
-        spent: items.filter((i) => i.purchased).reduce((sum, i) => sum + i.price, 0),
-        planned: items.filter((i) => !i.purchased).reduce((sum, i) => sum + i.price, 0),
+        spent: items.reduce((sum, item) => sum + item.spent, 0),
+        planned: items.reduce((sum, item) => sum + outstandingOf(item), 0),
         count: items.length,
-        purchasedCount: items.filter((i) => i.purchased).length,
+        purchasedCount: items.filter((item) => item.purchased).length,
         share: grandTotal === 0 ? 0 : (total / grandTotal) * 100,
       };
     })

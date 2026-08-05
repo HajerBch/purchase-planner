@@ -4,6 +4,7 @@ import { BudgetRail } from '@/components/dashboard/budget-rail';
 import { RecentActivity } from '@/components/dashboard/recent-activity';
 import { StatCards } from '@/components/dashboard/stat-cards';
 import { FilterBar } from '@/components/purchases/filter-bar';
+import { PaymentDialog } from '@/components/purchases/payment-dialog';
 import { PurchaseList } from '@/components/purchases/purchase-list';
 import { QuickAdd } from '@/components/purchases/quick-add';
 import { Button } from '@/components/ui/button';
@@ -51,8 +52,10 @@ export function PlanPage({
     removePurchase,
     restorePurchase,
     reorderPurchases,
+    recordPayment,
   } = usePlanner();
   const { toast } = useToast();
+  const [payingFor, setPayingFor] = React.useState<Purchase | null>(null);
 
   const visible = React.useMemo(() => {
     const filtered = data.purchases.filter((purchase) => matchesFilters(purchase, filters));
@@ -130,6 +133,7 @@ export function PlanPage({
                 onEdit={onEditPurchase}
                 onDuplicate={duplicatePurchase}
                 onDelete={handleDelete}
+                onRecordPayment={setPayingFor}
                 onReorder={reorderPurchases}
               />
             )}
@@ -176,6 +180,15 @@ export function PlanPage({
           <RecentActivity activity={data.activity} />
         </aside>
       </div>
+
+      <PaymentDialog
+        purchase={payingFor}
+        onClose={() => setPayingFor(null)}
+        onSave={(id, spent) => {
+          recordPayment(id, spent);
+          toast({ title: 'Payment recorded', tone: 'success' });
+        }}
+      />
     </div>
   );
 }

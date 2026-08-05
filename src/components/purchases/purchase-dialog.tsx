@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { formatMoney } from '@/lib/currency';
 import { PRIORITIES } from '@/lib/defaults';
 import { cn } from '@/lib/utils';
 import type { Category, Priority, Purchase, PurchaseDraft } from '@/types';
@@ -35,7 +36,7 @@ interface FormState {
   price: number;
   priority: Priority;
   notes: string;
-  purchased: boolean;
+  spent: number;
 }
 
 function initialState(purchase: Purchase | null, categories: Category[], defaultCategoryId?: string): FormState {
@@ -46,7 +47,7 @@ function initialState(purchase: Purchase | null, categories: Category[], default
     price: purchase?.price ?? 0,
     priority: purchase?.priority ?? 'Medium',
     notes: purchase?.notes ?? '',
-    purchased: purchase?.purchased ?? false,
+    spent: purchase?.spent ?? 0,
   };
 }
 
@@ -89,7 +90,7 @@ export function PurchaseDialog({
       price: form.price,
       priority: form.priority,
       notes: form.notes.trim() || undefined,
-      purchased: form.purchased,
+      spent: form.spent,
     });
     onOpenChange(false);
   };
@@ -187,15 +188,31 @@ export function PurchaseDialog({
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-muted/60 px-3.5 py-3 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={form.purchased}
-              onChange={(event) => setForm((prev) => ({ ...prev, purchased: event.target.checked }))}
-              className="size-4 accent-[hsl(var(--jade))]"
-            />
-            Already purchased
-          </label>
+          <div className="grid gap-1.5 rounded-xl bg-muted/60 p-3.5">
+            <Label htmlFor="purchase-spent">Paid so far</Label>
+            <div className="flex gap-2">
+              <MoneyInput
+                id="purchase-spent"
+                value={form.spent}
+                onValueChange={(spent) => setForm((prev) => ({ ...prev, spent }))}
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setForm((prev) => ({ ...prev, spent: prev.price }))}
+              >
+                Paid in full
+              </Button>
+            </div>
+            <p className="text-[12px] text-muted-foreground">
+              {form.spent === 0
+                ? 'Leave at zero if you have not paid anything yet.'
+                : form.spent >= form.price && form.price > 0
+                  ? 'Fully paid — this counts as purchased.'
+                  : `${formatMoney(Math.max(form.price - form.spent, 0))} still to pay.`}
+            </p>
+          </div>
 
           {error ? (
             <p role="alert" className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
