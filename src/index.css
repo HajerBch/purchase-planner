@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 250 25% 98%;
+    --foreground: 240 12% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 12% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 12% 12%;
+
+    --primary: 240 55% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 14% 95%;
+    --secondary-foreground: 240 12% 20%;
+
+    --muted: 240 14% 96%;
+    --muted-foreground: 240 6% 46%;
+
+    --accent: 240 20% 95%;
+    --accent-foreground: 240 12% 18%;
+
+    --destructive: 358 72% 59%;
+    --destructive-foreground: 0 0% 100%;
+
+    --jade: 165 74% 36%;
+    --jade-foreground: 0 0% 100%;
+
+    --amber: 36 100% 42%;
+    --amber-foreground: 0 0% 100%;
+
+    --rose: 358 72% 59%;
+    --rose-foreground: 0 0% 100%;
+
+    --border: 240 12% 90%;
+    --input: 240 12% 88%;
+    --ring: 240 55% 60%;
+
+    --shadow-color: 240 30% 20%;
+    --radius: 0.9rem;
+  }
+
+  .dark {
+    --background: 240 14% 6%;
+    --foreground: 240 15% 96%;
+
+    --card: 240 12% 9%;
+    --card-foreground: 240 15% 96%;
+
+    --popover: 240 12% 10%;
+    --popover-foreground: 240 15% 96%;
+
+    --primary: 244 66% 70%;
+    --primary-foreground: 240 30% 10%;
+
+    --secondary: 240 8% 16%;
+    --secondary-foreground: 240 15% 92%;
+
+    --muted: 240 8% 14%;
+    --muted-foreground: 240 8% 62%;
+
+    --accent: 240 8% 17%;
+    --accent-foreground: 240 15% 94%;
+
+    --destructive: 358 70% 62%;
+    --destructive-foreground: 0 0% 100%;
+
+    --jade: 165 60% 45%;
+    --jade-foreground: 165 60% 8%;
+
+    --amber: 38 92% 58%;
+    --amber-foreground: 38 92% 10%;
+
+    --rose: 358 70% 65%;
+    --rose-foreground: 358 70% 10%;
+
+    --border: 240 8% 18%;
+    --input: 240 8% 22%;
+    --ring: 244 66% 70%;
+
+    --shadow-color: 240 60% 2%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Money, counts and any figure the eye needs to compare column-wise. */
+  .tabular {
+    @apply font-mono tabular-nums;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    @apply bg-primary/20;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full border-4 border-solid border-transparent bg-muted-foreground/30 bg-clip-content;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50 bg-clip-content;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-border bg-card shadow-soft;
+  }
+
+  /* The ledger rail: the signature budget device used on the dashboard. */
+  .rail-ticks {
+    background-image: repeating-linear-gradient(
+      to right,
+      hsl(var(--foreground) / 0.18) 0 1px,
+      transparent 1px 10%
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
